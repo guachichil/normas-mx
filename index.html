@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Normas y Leyes Mexicanas</title>
+  <!-- Librería PDF.js para leer PDFs directo en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --highlight: #fef08a;
+      --highlight-text: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .logo span {
+      background: var(--primary);
+      color: white;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem;
+      flex: 1;
+    }
+
+    /* Buscador Principal */
+    .search-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-bar-wrapper {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .filter-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      max-width: 260px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #064e3b;
+    }
+
+    .btn-accent:hover {
+      background: #059669;
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .btn-sm {
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    /* Temas Relacionados */
+    .related-box {
+      margin-top: 1rem;
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .related-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* Layout de Resultados y Visor */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      max-height: 72vh;
+    }
+
+    .panel-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .panel-body {
+      padding: 1.25rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Tarjetas de Resultados */
+    .result-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .result-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .result-doc-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    .result-snippet {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .result-action {
+      margin-top: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Visor de Documento */
+    .doc-section-block {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      border: 1px solid transparent;
+      transition: background-color 0.4s;
+    }
+
+    .doc-section-block.highlighted {
+      background-color: rgba(254, 240, 138, 0.14);
+      border-color: var(--highlight);
+    }
+
+    .doc-section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .doc-section-text {
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+
+    mark {
+      background-color: var(--highlight);
+      color: var(--highlight-text);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* Pestaña de Gestión / Convertidor PDF */
+    .view-hidden {
+      display: none !important;
+    }
+
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 1rem;
+      align-items: end;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .doc-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+    }
+
+    .status-msg {
+      margin-top: 0.85rem;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <h1>Buscador Normativo MX</h1>
+        <span>NOM / NMX / Leyes</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="tab-btn active" id="tab-search" onclick="switchTab('search')">Buscador y Visor</button>
+        <button class="tab-btn" id="tab-manage" onclick="switchTab('manage')">Subir PDF / Documentos (<span id="doc-count">0</span>)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- VISTA 1: BUSCADOR Y VISOR -->
+    <section id="view-search">
+      <div class="search-section">
+        <div class="search-bar-wrapper">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Busca un tema, artículo o palabra clave (ej. extintores, seguridad, jornada, puesta a tierra)..."
+            onkeyup="if(event.key === 'Enter') executeSearch()"
+          />
+          <select id="doc-filter" class="filter-select" onchange="executeSearch()">
+            <option value="ALL">Todas las normas y leyes</option>
+          </select>
+          <button class="btn" onclick="executeSearch()">Buscar</button>
+        </div>
+
+        <div class="related-box" id="related-box">
+          <span class="related-label">Temas relacionados:</span>
+          <div id="related-chips" style="display:flex; gap:0.4rem; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <!-- Columna Izquierda: Resultados -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Resultados encontrados</h2>
+            <span id="results-counter" style="font-size:0.85rem; color:var(--text-muted);">0 coincidencias</span>
+          </div>
+          <div class="panel-body" id="results-container">
+            <div class="empty-state">
+              Escribe un tema arriba para buscar en todas tus normas y leyes cargadas.
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Visor del Documento -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 id="viewer-title">Visor de Documento</h2>
+            <span id="viewer-subtitle" style="font-size:0.8rem; color:var(--text-muted);">Selecciona un resultado</span>
+          </div>
+          <div class="panel-body" id="viewer-container">
+            <div class="empty-state">
+              Al hacer clic en un resultado, se abrirá aquí el documento completo y te llevará directo al artículo o numeral exacto.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: SUBIR PDF Y GESTIONAR .JS -->
+    <section id="view-manage" class="view-hidden">
+      <div class="upload-card">
+        <h2>Convertir PDF a .JS y Guardar en el Buscador</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-top:0.35rem;">
+          Selecciona un PDF de cualquier NOM o Ley. El sistema extraerá el texto, lo dividirá por artículos/numerales, lo guardará en este navegador y te permitirá descargar el archivo <strong>.js</strong> para subirlo a la carpeta <code>data/</code> de tu GitHub.
+        </p>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="pdf-name">Nombre oficial de la Norma o Ley</label>
+            <input type="text" id="pdf-name" placeholder="Ej. NOM-002-STPS-2010" />
+          </div>
+          <div class="form-group">
+            <label for="pdf-file">Archivo PDF</label>
+            <input type="file" id="pdf-file" accept="application/pdf" />
+          </div>
+          <button class="btn btn-accent" onclick="processPdfUpload()">Convertir y Guardar</button>
+        </div>
+
+        <div id="upload-status" class="status-msg"></div>
+      </div>
+
+      <div class="upload-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+          <h2>Documentos Cargados Actualmente</h2>
+          <button class="btn btn-sm" onclick="exportAllAsJs()">Descargar Todos en un solo .JS</button>
+        </div>
+        <div id="saved-docs-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!--
+    ==========================================================================
+    ZONA DE ARCHIVOS .JS ALOJADOS EN GITHUB (CARPETA data/)
+    Cuando subas tus archivos .js a la carpeta data/ de tu repositorio,
+    agrega aquí una línea <script> por cada archivo:
+    ==========================================================================
+  -->
+  <script>
+    // Registro global donde se cargan los archivos .js externos
+    window.NORMAS_DB = window.NORMAS_DB || [];
+  </script>
+
+  <!-- Ejemplos (descomenta o agrega los tuyos cuando los subas a data/): -->
+  <!-- <script src="./data/nom-001-sede.js"></script> -->
+  <!-- <script src="./data/nom-002-stps.js"></script> -->
+
+  <script>
+    // Configurar Worker de PDF.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    // Documento de ejemplo inicial por si aún no cargas ninguno
+    const SAMPLE_DOC = {
+      id: "ejemplo-nom-002-stps",
+      nombre: "Ejemplo: NOM-002-STPS-2010 (Prevención contra incendios)",
+      source: "precargado",
+      secciones: [
+        {
+          id: "ej-sec-1",
+          titulo: "1. Objetivo",
+          texto: "Establecer los requerimientos para la prevención y protección contra incendios en los centros de trabajo en todo el territorio nacional."
+        },
+        {
+          id: "ej-sec-2",
+          titulo: "5. Obligaciones del patrón",
+          texto: "5.1 Clasificar el riesgo de incendio del centro de trabajo o por áreas que lo integran, tales como plantas, edificios o niveles, de conformidad con lo establecido por el Apéndice A de la presente Norma.\n5.2 Contar con un croquis, plano o mapa general del centro de trabajo actualizado y colocado en los principales lugares de entrada, tránsito o reunión."
+        },
+        {
+          id: "ej-sec-3",
+          titulo: "7. Plan de atención a emergencias de incendio",
+          texto: "El plan de atención a emergencias de incendio deberá contener la identificación y localización de áreas, locales o edificios y equipos de proceso destinados a la fabricación, almacenamiento o manejo de materias primas, subproductos, productos y desechos que impliquen riesgo de incendio, así como la ubicación de extintores y rutas de evacuación."
+        }
+      ]
+    };
+
+    // Base de datos IndexedDB para guardar PDFs convertidos en el navegador
+    const DB_NAME = "NormasMX_DB";
+    const STORE_NAME = "documentos";
+    let allDocuments = [];
+    let currentSearchTerm = "";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveDocToIndexedDB(docObj) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(docObj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getDocsFromIndexedDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteDocFromIndexedDB(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = async () => {
+          await loadAllDocuments();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // Cargar documentos tanto de archivos .js externos como de IndexedDB
+    async function loadAllDocuments() {
+      const localDocs = await getDocsFromIndexedDB();
+      const externalDocs = (window.NORMAS_DB || []).map((d) => ({
+        ...d,
+        source: "github-js"
+      }));
+
+      const map = new Map();
+      externalDocs.forEach((d) => map.set(d.id, d));
+      localDocs.forEach((d) => map.set(d.id, { ...d, source: "navegador" }));
+
+      allDocuments = Array.from(map.values());
+      if (allDocuments.length === 0) {
+        allDocuments.push(SAMPLE_DOC);
+      }
+
+      updateUILists();
+    }
+
+    function updateUILists() {
+      document.getElementById("doc-count").textContent = allDocuments.length;
+
+      // Actualizar selector de filtro
+      const filter = document.getElementById("doc-filter");
+      const prevVal = filter.value;
+      filter.innerHTML = '<option value="ALL">Todas las normas y leyes</option>';
+      allDocuments.forEach((doc) => {
+        const opt = document.createElement("option");
+        opt.value = doc.id;
+        opt.textContent = doc.nombre;
+        filter.appendChild(opt);
+      });
+      if ([...filter.options].some((o) => o.value === prevVal)) {
+        filter.value = prevVal;
+      }
+
+      // Actualizar lista en pestaña de gestión
+      const listContainer = document.getElementById("saved-docs-list");
+      listContainer.innerHTML = "";
+      allDocuments.forEach((doc) => {
+        const item = document.createElement("div");
+        item.className = "doc-list-item";
+        item.innerHTML = `
+          <div>
+            <strong>${escapeHtml(doc.nombre)}</strong>
+            <div style="font-size:0.82rem; color:var(--text-muted);">
+              ${doc.secciones.length} secciones / artículos • Origen: ${doc.source === "github-js" ? "Archivo .js en repositorio" : doc.source === "navegador" ? "Guardado en navegador" : "Ejemplo"}
+            </div>
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-sm" onclick="downloadSingleJs('${doc.id}')">Descargar .js</button>
+            ${doc.source === "navegador" ? `<button class="btn btn-danger" onclick="deleteDocFromIndexedDB('${doc.id}')">Eliminar</button>` : ""}
+          </div>
+        `;
+        listContainer.appendChild(item);
+      });
+    }
+
+    // Procesar archivo PDF y dividirlo en secciones
+    async function processPdfUpload() {
+      const nameInput = document.getElementById("pdf-name");
+      const fileInput = document.getElementById("pdf-file");
+      const status = document.getElementById("upload-status");
+
+      const nombre = nameInput.value.trim();
+      if (!nombre) {
+        status.style.color = "var(--danger)";
+        status.textContent = "Escribe el nombre de la norma o ley antes de convertir.";
+        return;
+      }
+      if (!fileInput.files.length) {
+        status.style.color = "var(--danger)";
+        status.textContent = "Selecciona un archivo PDF.";
+        return;
+      }
+
+      try {
+        status.style.color = "var(--primary)";
+        status.textContent = "Leyendo páginas del PDF... por favor espera.";
+
+        const arrayBuffer = await fileInput.files[0].arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+        let fullText = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const pageText = content.items.map((item) => item.str).join(" ");
+          fullText += `\n${pageText}`;
+        }
+
+        if (fullText.trim().length < 30) {
+          status.style.color = "var(--danger)";
+          status.textContent = "No se detectó texto seleccionable en este PDF (puede ser un documento escaneado como imagen).";
+          return;
+        }
+
+        const slug = slugify(nombre);
+        const secciones = splitIntoLegalSections(fullText, slug, nombre);
+
+        const docObj = {
+          id: slug,
+          nombre: nombre,
+          secciones: secciones
+        };
+
+        await saveDocToIndexedDB(docObj);
+        await loadAllDocuments();
+
+        status.style.color = "var(--accent)";
+        status.textContent = `¡Listo! "${nombre}" se convirtió en ${secciones.length} secciones y se guardó en el buscador. Ya puedes descargarlo como .js o buscarlo.`;
+
+        nameInput.value = "";
+        fileInput.value = "";
+      } catch (err) {
+        console.error(err);
+        status.style.color = "var(--danger)";
+        status.textContent = "Ocurrió un error al procesar el PDF. Verifica que el archivo no esté dañado.";
+      }
+    }
+
+    // Dividir texto legal en artículos, capítulos o numerales NOM
+    function splitIntoLegalSections(rawText, slug, docName) {
+      const cleaned = rawText.replace(/\s+/g, " ").trim();
+      // Detecta encabezados típicos de leyes mexicanas y NOMs
+      const regex = /(?=(?:Artículo|ARTÍCULO|Art\.|CAPÍTULO|Capítulo|TÍTULO|Título|\b\d+\.\d+(?:\.\d+)?\s+[A-ZÁÉÍÓÚÑ]))/g;
+      let parts = cleaned.split(regex).map((p) => p.trim()).filter((p) => p.length > 20);
+
+      // Si el documento no sigue ese patrón, dividir en bloques de ~1200 caracteres
+      if (parts.length <= 1) {
+        parts = [];
+        const chunkSize = 1200;
+        for (let i = 0; i < cleaned.length; i += chunkSize) {
+          parts.push(cleaned.slice(i, i + chunkSize));
+        }
+      }
+
+      return parts.map((block, index) => {
+        const firstLineMatch = block.match(/^([^\n.]{5,90})/);
+        const title = firstLineMatch ? firstLineMatch[1].trim() : `${docName} — Sección ${index + 1}`;
+        return {
+          id: `${slug}-sec-${index + 1}`,
+          titulo: title,
+          texto: block
+        };
+      });
+    }
+
+    // Descargar un documento individual como archivo .js listo para GitHub
+    function downloadSingleJs(docId) {
+      const doc = allDocuments.find((d) => d.id === docId);
+      if (!doc) return;
+
+      const cleanDoc = {
+        id: doc.id,
+        nombre: doc.nombre,
+        secciones: doc.secciones
+      };
+
+      const jsContent = `// Generado para Buscador Normativo MX\nwindow.NORMAS_DB = window.NORMAS_DB || [];\nwindow.NORMAS_DB.push(${JSON.stringify(cleanDoc, null, 2)});\n`;
+      triggerDownload(jsContent, `${doc.id}.js`);
+    }
+
+    // Exportar todos los documentos juntos en un solo .js
+    function exportAllAsJs() {
+      const cleanList = allDocuments.map((d) => ({
+        id: d.id,
+        nombre: d.nombre,
+        secciones: d.secciones
+      }));
+      const jsContent = `// Base completa de Normas y Leyes MX\nwindow.NORMAS_DB = window.NORMAS_DB || [];\nwindow.NORMAS_DB.push(...${JSON.stringify(cleanList, null, 2)});\n`;
+      triggerDownload(jsContent, `todas-las-normas.js`);
+    }
+
+    function triggerDownload(content, filename) {
+      const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Búsqueda de temas y generación de términos relacionados
+    function executeSearch(overrideQuery) {
+      const input = document.getElementById("search-input");
+      if (overrideQuery !== undefined) {
+        input.value = overrideQuery;
+      }
+
+      const rawQuery = input.value.trim();
+      currentSearchTerm = rawQuery;
+      const filterDocId = document.getElementById("doc-filter").value;
+      const resultsContainer = document.getElementById("results-container");
+      const counter = document.getElementById("results-counter");
+
+      if (!rawQuery) {
+        resultsContainer.innerHTML = '<div class="empty-state">Escribe una palabra o tema para iniciar la búsqueda.</div>';
+        counter.textContent = "0 coincidencias";
+        document.getElementById("related-box").style.display = "none";
+        return;
+      }
+
+      const normQuery = normalizeText(rawQuery);
+      const queryWords = normQuery.split(/\s+/).filter((w) => w.length > 2);
+
+      const matches = [];
+      const coOccurringWords = new Map();
+      const stopWords = new Set(["para", "como", "sobre", "entre", "hasta", "desde", "donde", "quien", "cual", "este", "esta", "estos", "estas", "del", "las", "los", "una", "uno", "con", "por", "que", "articulo", "norma", "presente", "trabajo", "debera", "deberan", "caso", "cuando"]);
+
+      allDocuments.forEach((doc) => {
+        if (filterDocId !== "ALL" && doc.id !== filterDocId) return;
+
+        doc.secciones.forEach((sec) => {
+          const normTitle = normalizeText(sec.titulo);
+          const normBody = normalizeText(sec.texto);
+          const fullNorm = `${normTitle} ${normBody}`;
+
+          let score = 0;
+          if (fullNorm.includes(normQuery)) score += 10;
+          queryWords.forEach((w) => {
+            if (normTitle.includes(w)) score += 4;
+            if (normBody.includes(w)) score += 2;
+          });
+
+          if (score > 0) {
+            matches.push({
+              docId: doc.id,
+              docNombre: doc.nombre,
+              secId: sec.id,
+              titulo: sec.titulo,
+              texto: sec.texto,
+              score
+            });
+
+            // Extraer palabras frecuentes dentro de los resultados para sugerir temas relacionados
+            const words = fullNorm.match(/[a-z]{5,}/g) || [];
+            words.forEach((w) => {
+              if (!stopWords.has(w) && !queryWords.includes(w)) {
+                coOccurringWords.set(w, (coOccurringWords.get(w) || 0) + 1);
+              }
+            });
+          }
+        });
+      });
+
+      matches.sort((a, b) => b.score - a.score);
+      counter.textContent = `${matches.length} coincidencia${matches.length === 1 ? "" : "s"}`;
+
+      // Renderizar temas relacionados
+      renderRelatedTopics(coOccurringWords);
+
+      if (matches.length === 0) {
+        resultsContainer.innerHTML = `<div class="empty-state">No se encontraron resultados para "<strong>${escapeHtml(rawQuery)}</strong>". Intenta con otro término o revisa los documentos cargados.</div>`;
+        return;
+      }
+
+      resultsContainer.innerHTML = "";
+      matches.forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.onclick = () => openDocumentAtSection(m.docId, m.secId, rawQuery);
+        card.innerHTML = `
+          <span class="result-doc-tag">${escapeHtml(m.docNombre)}</span>
+          <div class="result-title">${highlightText(escapeHtml(m.titulo), rawQuery)}</div>
+          <div class="result-snippet">${highlightText(escapeHtml(m.texto), rawQuery)}</div>
+          <div class="result-action">Ir a esta parte del documento →</div>
+        `;
+        resultsContainer.appendChild(card);
+      });
+    }
+
+    function renderRelatedTopics(wordMap) {
+      const box = document.getElementById("related-box");
+      const container = document.getElementById("related-chips");
+      const sorted = Array.from(wordMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 7);
+
+      if (sorted.length === 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      container.innerHTML = "";
+      sorted.forEach(([word]) => {
+        const chip = document.createElement("button");
+        chip
